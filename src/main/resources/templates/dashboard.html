@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyMate Lite</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="page">
+    <section class="hero">
+        <div>
+            <p class="eyebrow">StudyMate Lite</p>
+            <h1>개발자 성장용 개인 공부 대시보드</h1>
+            <p class="description">학습 과제 등록, 진행 현황 확인, 오늘 집중할 Top 3를 한 화면에서 관리합니다.</p>
+        </div>
+        <div class="hero-card">
+            <span class="hero-label">Today Focus</span>
+            <strong th:text="${#lists.size(todayTop3)} + ' / 3'">0 / 3</strong>
+            <p>TODO 상태의 학습 과제 중 마감일이 가까운 순으로 보여줍니다.</p>
+        </div>
+    </section>
+
+    <section class="layout">
+        <div class="panel">
+            <div class="panel-header">
+                <h2>학습 과제 등록</h2>
+                <p>학습 주제나 개발 목표를 입력하고 바로 목록에서 관리하세요.</p>
+            </div>
+
+            <div class="flash" th:if="${message}" th:text="${message}"></div>
+
+            <form th:action="@{/tasks}" th:object="${taskForm}" method="post" class="task-form">
+                <label>
+                    <span>제목</span>
+                    <input type="text" th:field="*{title}" placeholder="예: Spring 핵심 개념 정리">
+                    <small class="error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></small>
+                </label>
+
+                <label>
+                    <span>카테고리</span>
+                    <input type="text" th:field="*{category}" placeholder="예: Backend">
+                    <small class="error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></small>
+                </label>
+
+                <label>
+                    <span>마감일</span>
+                    <input type="date" th:field="*{dueDate}">
+                    <small class="error" th:if="${#fields.hasErrors('dueDate')}" th:errors="*{dueDate}"></small>
+                </label>
+
+                <button type="submit">학습 과제 추가</button>
+            </form>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <h2>오늘 할 일 Top 3</h2>
+                <p>우선순위가 높은 TODO 학습 과제만 압축해서 보여줍니다.</p>
+            </div>
+
+            <div class="top-list" th:if="${!#lists.isEmpty(todayTop3)}">
+                <article class="top-item" th:each="task, stat : ${todayTop3}">
+                    <div class="top-rank" th:text="${stat.count}">1</div>
+                    <div class="top-content">
+                        <strong th:text="${task.title}">Task 제목</strong>
+                        <p>
+                            <span th:text="${task.category}">카테고리</span>
+                            <span>·</span>
+                            <span th:text="${task.dueDate}">2026-04-17</span>
+                        </p>
+                    </div>
+                </article>
+            </div>
+            <p class="empty" th:if="${#lists.isEmpty(todayTop3)}">남아있는 TODO 학습 과제가 없습니다.</p>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>전체 학습 과제 목록</h2>
+            <p>전체 학습 과제를 마감일 가까운 순으로 보여줍니다.</p>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>제목</th>
+                    <th>카테고리</th>
+                    <th>상태</th>
+                    <th>마감일</th>
+                    <th>생성일</th>
+                    <th>액션</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="task : ${tasks}">
+                    <td th:text="${task.id}">1</td>
+                    <td th:text="${task.title}">학습 과제 제목</td>
+                    <td th:text="${task.category}">카테고리</td>
+                    <td>
+                        <span class="status"
+                              th:classappend="${task.status.name() == 'DONE'} ? ' done' : ' todo'"
+                              th:text="${task.status}">TODO</span>
+                    </td>
+                    <td th:text="${task.dueDate}">2026-04-17</td>
+                    <td th:text="${#temporals.format(task.createdAt, 'yyyy-MM-dd HH:mm')}">2026-04-17 09:00</td>
+                    <td>
+                        <form th:if="${task.status.name() == 'TODO'}"
+                              th:action="@{/tasks/{taskId}/complete(taskId=${task.id})}"
+                              method="post">
+                            <button type="submit" class="ghost">완료 처리</button>
+                        </form>
+                        <span class="done-label" th:if="${task.status.name() == 'DONE'}">완료됨</span>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(tasks)}">
+                    <td colspan="7" class="empty">등록된 학습 과제가 없습니다.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>
